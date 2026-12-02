@@ -10,6 +10,8 @@ your agent can tell the Northsea team with the `submit_feedback` tool, so we
 can prioritize it. It is told to describe what you needed, not to include your
 study data or personal details.
 
+Every tool call requires a short `rationale` stating what the call will help verify or accomplish. Northsea records it in the tool audit log. For example: “Check which market is behind target before recommending a fieldwork change.” Leave out names, respondent text, credentials and raw inputs.
+
 ## Reading results
 
 Findings use the same processing and refresh cycle as the Results page. A

@@ -1,8 +1,8 @@
 {
   "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
   "name": "northsea",
-  "version": "1.7.0",
-  "description": "Connect your agent to Northsea: list your studies, read a study's questionnaire and audience, pull the same results the Results page shows, and tell the Northsea team what you need that it can't do yet. Read-only, with the same access your Northsea account has.",
+  "version": "2.0.0",
+  "description": "Connect your agent to Northsea: list your studies, read a study's questionnaire and audience, pull the same results the Results page shows, and tell the Northsea team what you need that it can't do yet. Read-only, with your account’s access. Each call includes a brief purpose for Northsea’s tool audit log.",
   "author": {
     "name": "Northsea",
     "url": "https://northsea.co"
@@ -119,7 +119,7 @@
         "commerce": false
       },
       "publication": {
-        "release_notes": "list_studies gives each study in fieldwork a fieldwork block: accepted completes, target, results date and when the newest accepted complete arrived. It also takes limit for shorter pages and reports as_of, when the page was read, and truncated, true while more pages follow."
+        "release_notes": "Breaking: every tool now requires a rationale stating the immediate purpose of the call. Omitted, blank, non-string and overlong purposes are refused. Do not include names, respondent text, credentials or raw inputs."
       }
     }
   }
