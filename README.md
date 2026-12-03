@@ -99,3 +99,5 @@ Or turn on auto-update for the `northsea` marketplace under **Marketplaces** in
 
 Questions or problems: open an issue on this repository, or contact your
 Northsea account team.
+
+Constant-sum questions may collect amounts or percentages. Report allocations in the questionnaire’s authored unit; percentage input calculates amounts from the question’s total.
