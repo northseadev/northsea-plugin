@@ -2,7 +2,7 @@
   "$schema": "https://json.schemastore.org/claude-code-plugin-manifest.json",
   "name": "northsea",
   "displayName": "Northsea",
-  "version": "2.0.1",
+  "version": "2.1.0",
   "description": "Connect Claude Code to Northsea: list your studies, read a study's questionnaire and audience, pull the same results the Results page shows, and tell the Northsea team what you need that it can't do yet. Read-only, with your account’s access. Each call includes a brief purpose for Northsea’s tool audit log.",
   "author": {
     "name": "Northsea",
