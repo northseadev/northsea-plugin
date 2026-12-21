@@ -14,11 +14,192 @@ Every tool call requires a short `rationale` stating what the call will help ver
 
 ## Reading results
 
-Findings use the same processing and refresh cycle as the Results page. A
-processing/not-ready response or a tool error does not mean that nobody
-answered. Keep that distinction in any report; do not replace an unavailable
-analysis or failed quote read with a zero or an empty finding. Retry after
-processing completes, or report the failure to the Northsea team.
+Start with `list_studies` and `get_results_scope`. Use the saved question numbers
+as shown: messages and media are skipped, so numbers can have gaps. Removed
+questions follow the live ones with `archived: true` and `ref: null`. Use
+`{ "id": "…" }` for them and for calculations, which read the stored value, not
+a fresh evaluation of the formula. Each loop gives its variable and source
+question in `over`: a Q-number or `{ "id": "…" }` if the source is archived.
+The scope also lists audience segments,
+markets, channels and the executive summary available to you.
+
+`query_results` accepts 1–20 named queries on one snapshot. By default it counts
+completed, processed and accepted real responses. Use `population` to change
+`statuses`, include `test` or `synthetic` in `response_types`, or narrow the whole
+call with `where`. A query's `filter` narrows just that query. The returned
+population echoes your selection with references resolved to IDs; it never
+grants access to additional responses. New or changed answers can take about a
+minute to appear after processing.
+
+### Examples
+
+These are arguments to `query_results`. Substitute your study ID, question
+numbers, segment IDs and labels from the scope. For a choice question Q2 and
+an NPS question Q4, compare the choices shown to each segment and read the
+overall score:
+
+```json
+{
+  "study_id": "11111111-1111-4111-8111-111111111111",
+  "rationale": "Compare the two segments and check the overall recommendation score.",
+  "queries": {
+    "choices": {
+      "question": "Q2",
+      "measure": "share_of_option_viewers",
+      "by": [
+        { "id": "new", "label": "New", "where": { "field": "segment", "anyOf": ["seg-new"] } },
+        {
+          "id": "returning",
+          "label": "Returning",
+          "where": { "field": "segment", "anyOf": ["seg-returning"] }
+        }
+      ]
+    },
+    "score": { "question": "Q4", "measure": "nps" }
+  }
+}
+```
+
+Each result has items and groups. Read each group's `base` and the cell keyed
+by item ID and measure (for example `blue/share_of_option_viewers`). Report
+the share's numerator `n` and denominator `of`. **There is no default share**
+and no separate “those who answered” denominator:
+
+| Measure                     | Denominator                                                |
+| --------------------------- | ---------------------------------------------------------- |
+| `share_of_all_responses`    | Everyone in the group                                      |
+| `share_of_question_viewers` | Those asked the relevant question(s), as recorded          |
+| `share_of_option_viewers`   | Those shown the item; for topics, those classified         |
+| `share_of_selections`       | All selections on this axis, excluding extra write-in rows |
+
+Label the population you actually measured. A market is not a nationality,
+and an age band cannot separate people exactly at its boundary. If the
+requested group is unavailable, say what you used instead. Report only
+comparisons you checked.
+
+Keep the measure and group with each figure. A mean is not a median, and a
+positive NPS can include detractors. Check each group's counts before saying
+all the detractors came from one group. Quotes alone cannot establish that.
+
+For a mean or NPS, `n` counts usable numbers or ratings. Filter NPS bands
+with both bounds: 9–10 for promoters, 7–8 for passives, 0–6 for detractors.
+An open-ended range can include off-scale answers. Report the 95% interval
+when present. Compare both endpoints before describing overlap. Individual
+intervals are not a significance test for a difference. With one rating, NPS
+has a score but no interval. Shares have no interval.
+
+For a constant sum, `share_of_points` counts allocated points, not
+people. Use the authored unit: percentage inputs allocate the question's total.
+For MaxDiff, `best_worst` divides by screens showing the item, not respondents.
+
+For example, read a text list (Q9), an allocation (Q10), one numeric grid
+cell (Q11) and MaxDiff scores (Q12). Text entries match exactly, so “Milk”
+and “milk” are separate. A missing grid value contributes no number to the mean.
+
+```json
+{
+  "study_id": "11111111-1111-4111-8111-111111111111",
+  "rationale": "Check shopping priorities, point allocations and average spending.",
+  "queries": {
+    "entries": { "question": { "q": "Q9", "each": "entry" }, "measure": "share_of_option_viewers" },
+    "allocation": { "question": "Q10", "measure": "share_of_points" },
+    "spend": {
+      "question": [
+        {
+          "id": "food",
+          "label": "Online food spend",
+          "of": { "q": "Q11", "row": "Food", "column": "Online" }
+        }
+      ],
+      "measure": "mean"
+    },
+    "priorities": { "question": "Q12", "measure": "best_worst" }
+  }
+}
+```
+
+For multi-market Gabor-Granger Q5 and Van Westendorp Q6, set `by` to the
+pricing question itself. This uses the market actually served, not the
+respondent's country. For conjoint Q7, name one level of every attribute per
+product:
+
+```json
+{
+  "study_id": "11111111-1111-4111-8111-111111111111",
+  "rationale": "Compare pricing by market and simulate two products using the saved model.",
+  "queries": {
+    "ladder": { "question": "Q5", "measure": "demand", "by": "Q5" },
+    "range": { "question": "Q6", "measure": "price_sensitivity", "by": "Q6" },
+    "products": {
+      "question": "Q7",
+      "measure": "preference",
+      "products": [
+        {
+          "id": "a",
+          "label": "Store at €2",
+          "levels": [
+            { "attribute": "Brand", "level": "Store" },
+            { "attribute": "Price", "level": "€2" }
+          ]
+        },
+        {
+          "id": "b",
+          "label": "National at €3",
+          "levels": [
+            { "attribute": "Brand", "level": "National" },
+            { "attribute": "Price", "level": "€3" }
+          ]
+        }
+      ]
+    }
+  }
+}
+```
+
+- Pricing: report the currency and how many responses the model used. Check
+  `analysis.ok`, warnings and cleaning. Mixed markets or currencies give cohorts
+  and a null analysis, not a pooled model. For a single-market question omit
+  the market split. Gabor-Granger's revenue peak is survey-implied, not an
+  optimal price or observed sales. Van Westendorp describes price perceptions.
+- Conjoint: `preference` reads the latest completed run; it never starts one.
+  `of` counts only visible respondents with utilities in that run. Without a
+  run or eligible respondents, there are no simulated shares. Without products
+  you can still read attribute importances and part-worths from a saved run.
+
+### Upgrading from 2.x
+
+**3.0.0 replaces Query findings with `query_results`.** [Update the plugin](#updating),
+refresh the client's tool list and rewrite saved prompts or calls using the examples
+above. The old name now returns “unknown tool”. An older server also won't
+recognize the new name.
+
+- Read `results` by query name, not a single table. Each entry repeats the resolved
+  query or returns `{ refused, reason }`. A bad population or missing saved script
+  fails the whole call. Use nonempty names other than `__proto__`. Never report a
+  refusal, error, null or unavailable measurement as zero.
+- Compare segments with `by` buckets on the allocated segment ID, not quota
+  cells. Read the group base and the returned population instead of a base
+  description in words.
+- Topics count respondents, not mentions. Only coded topics have a sentiment
+  breakdown. For `quotes`, specify the open question in `show`. A cell's `n`
+  counts respondents, not answer rows. Page respondents with `limit` (default
+  20, up to 200 per cell) and `offset` (one item and no `by` only).
+- For a bare choice or scale, `item.id` names the option; removed options are
+  marked `archived: true`. For a grid or a looped choice, use `row.id` and
+  `point.id` separately. For example, on a loop item `bol:cash`, the shop ID
+  is `bol` and the option ID for the filter is `cash`, not `bol:cash`.
+  Bare grids list only live rows and columns. To filter on removed ones you
+  need their previously known IDs, not their former labels.
+  `writeIns: true` adds typed answers under Other; don't add them to Other again.
+- Use `{ "q": "Q8", "each": "pass" }` for separate loop items. A respondent can
+  rate several; don't add their bases. To count distinct raters use a bucket
+  with `where: { q: "Q8", answered: true, pass: { fold: "any" } }`.
+  A pass without an option ID cannot be attributed to an item. Older passes
+  without variable IDs can be missing altogether; an older script missing
+  those IDs can fail the call.
+- There is no 50-row truncation or truncation flag. An `each` expansion above
+  200 items is refused. **Very wide comparisons can fail the whole call even
+  below 200 items.** Ask for fewer rows or groups at a time.
 
 ## What's in this repository
 
@@ -99,5 +280,3 @@ Or turn on auto-update for the `northsea` marketplace under **Marketplaces** in
 
 Questions or problems: open an issue on this repository, or contact your
 Northsea account team.
-
-Constant-sum questions may collect amounts or percentages. Report allocations in the questionnaire’s authored unit; percentage input calculates amounts from the question’s total.

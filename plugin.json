@@ -1,8 +1,8 @@
 {
   "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
   "name": "northsea",
-  "version": "2.1.1",
-  "description": "Connect your agent to Northsea: list your studies, read a study's questionnaire and audience, pull the same results the Results page shows, and tell the Northsea team what you need that it can't do yet. Read-only, with your account’s access. Each call includes a brief purpose for Northsea’s tool audit log.",
+  "version": "3.0.0",
+  "description": "Connect your agent to Northsea: find studies, compare survey results by segment, read quotes and explore pricing, MaxDiff and saved conjoint models. Read-only with your account’s access. Each call includes a brief purpose for Northsea’s tool audit log. Send feedback about missing capabilities to Northsea.",
   "author": {
     "name": "Northsea",
     "url": "https://northsea.co"
@@ -16,14 +16,15 @@
       "interface": {
         "displayName": "Northsea",
         "shortDescription": "Survey studies and results",
-        "longDescription": "Northsea is an AI-native research platform that helps consultants, investors, and strategy teams generate deeper customer insights. This plugin connects your Northsea account, so you can ask about your studies and their results in plain language instead of exporting tables.\n\nAsk which studies are in fieldwork, what a study's questionnaire and audience look like, or what respondents answered. Results are computed exactly as the Northsea Results page computes them: answer distributions with shares, Net Promoter Score with a 95% interval, means and medians, and the written answers to open questions. Narrow them the way the Results page filters do: to one audience segment, to respondents who gave a particular answer (such as an age group or a region), to a date range, by sentiment or by distribution channel.\n\nWhen you ask for something the plugin cannot do yet, such as editing a survey, your agent can pass a short description of the request to the Northsea team so we can prioritize it. It is told to describe what you needed, not to include your study data or personal details.\n\nYou sign in with your own Northsea account. The plugin is read-only and only sees the studies and results your account can see in Northsea.",
+        "longDescription": "Ask about your Northsea studies without exporting tables. See which studies are in fieldwork, read the questionnaire and audience, or check an executive summary against the underlying responses.\n\nCompare answers by segment, market, channel or another answer. Choose a share denominator, read NPS and means with intervals when available, or explore coded topics and respondents’ own words. Compare loop items without pooling them. See how respondents allocated points, how often each MaxDiff item was chosen when shown, and how price perceptions and stated demand vary by pricing market. Simulate product preferences from a saved conjoint model.\n\nThe plugin is read-only and uses your account’s access. If a capability is missing, your agent can send a short request to Northsea without your study data or personal details.",
         "developerName": "Northsea",
         "category": "Productivity",
         "capabilities": [
           "List the studies in your Northsea organizations, with their status and when they went live, or only the ones in fieldwork, each with its accepted completes against target, its results date and when the last complete arrived",
           "Read a study's status, workspace and organization, and whether real respondents have answered it, with get_study",
-          "Read what a study's results are reported against with get_results_scope: its questionnaire, audience segments, channels and AI executive summary",
-          "Query results: answer distributions, NPS, means and written answers, for one segment or compared across segments in one call, filtered by answers such as age group, date, sentiment or channel",
+          "Discover the saved questionnaire with get_results_scope: question numbers, removed questions and calculations by ID, pricing markets, conjoint levels, segments, channels and the executive summary available to you",
+          "Compare answers with query_results: up to 20 named queries on one population, explicit share bases, means and NPS with intervals when available, topics and quotes by respondent, loop items, text entries, numeric grid cells, point allocations and MaxDiff scores per exposure",
+          "Read Gabor-Granger demand and Van Westendorp price sensitivity by pricing market, or simulate product preferences from the latest completed conjoint run",
           "Tell the Northsea team about a request the plugin cannot handle yet, so it can be prioritized"
         ],
         "websiteURL": "https://northsea.co",
@@ -66,37 +67,67 @@
               "description": "Reads one study's questionnaire and audience.",
               "prompt": "Show me the questionnaire and the audience segments of my most recent Northsea study.",
               "tools_triggered": "list_studies, get_results_scope",
-              "expected_behavior": "Calls list_studies to find the newest study, then get_results_scope for it, and lists its questions with their answer options and its audience segments with their markets."
+              "expected_behavior": "Calls list_studies to find the newest study, then get_results_scope for it, and lists its current questions, answer options and audience segments with their markets. Distinguishes archived questions and calculations from live questions."
             },
             {
               "description": "Summarizes a study using its AI executive summary and results.",
               "prompt": "Summarize the key findings of my most recent Northsea study.",
-              "tools_triggered": "list_studies, get_results_scope, query_findings",
-              "expected_behavior": "Finds the newest study, reads it with get_results_scope (including the executive summary when one exists), and backs the summary with figures from query_findings rather than inventing numbers."
+              "tools_triggered": "list_studies, get_results_scope, query_results",
+              "expected_behavior": "Finds the newest study, reads it with get_results_scope (including the executive summary when one exists), and backs the summary with figures from query_results, each with its base, rather than inventing numbers."
             },
             {
               "description": "Computes the Net Promoter Score the way the Results page does.",
               "prompt": "What is the NPS of my latest Northsea study?",
-              "tools_triggered": "list_studies, get_results_scope, query_findings",
-              "expected_behavior": "Finds the NPS question with get_results_scope, calls query_findings with metric nps on it, and reports the score with the number of promoters, passives and detractors and the 95% interval."
+              "tools_triggered": "list_studies, get_results_scope, query_results",
+              "expected_behavior": "Finds the NPS question with get_results_scope, calls query_results with measure nps on it, and reports the score with the number of promoters, passives and detractors, the number of ratings and the 95% interval when present. Does not invent an interval for a single rating."
             },
             {
               "description": "Compares results between audience segments.",
-              "prompt": "In my most recent Northsea study, how do the answers to the first question differ between audience segments?",
-              "tools_triggered": "list_studies, get_results_scope, query_findings",
-              "expected_behavior": "Reads the segment ids from get_results_scope, calls query_findings once with segment_ids set to those segments, and compares the shares per answer option, stating each segment's number of respondents."
+              "prompt": "In my most recent Northsea study, how do the answers to the first multiple-choice question differ between audience segments?",
+              "tools_triggered": "list_studies, get_results_scope, query_results",
+              "expected_behavior": "Reads the segment ids from get_results_scope, calls query_results with the question as question and the segments as by (buckets on the segment field), and compares the shares per answer option, stating which base the shares are out of and each segment's number of respondents."
             },
             {
               "description": "Cuts results by a demographic answer, as the Results page filters do.",
               "prompt": "In my most recent Northsea study, what is the NPS among respondents aged 18 to 34?",
-              "tools_triggered": "list_studies, get_results_scope, query_findings",
-              "expected_behavior": "Finds the age question and its answer options with get_results_scope, calls query_findings with metric nps and answer_filters on that question, and reports the score with its base, saying which respondents it covers from base_definition."
+              "tools_triggered": "list_studies, get_results_scope, query_results",
+              "expected_behavior": "Finds the age question and its answer options with get_results_scope, calls query_results with measure nps and a filter on that question's 18 to 34 option, and reports the score with the number of respondents it covers."
             },
             {
               "description": "Breaks down an NPS question asked once per loop item into its 0-10 scores.",
               "prompt": "In my latest Northsea study, show the 0 to 10 recommend scores for each vendor as a stacked bar.",
-              "tools_triggered": "list_studies, get_results_scope, query_findings",
-              "expected_behavior": "Finds the looped NPS question with get_results_scope, calls query_findings with metric distribution on it, and charts each group's scores (count and share_pct per score), one bar per loop item, without pooling the groups into one score."
+              "tools_triggered": "list_studies, get_results_scope, query_results",
+              "expected_behavior": "Finds the looped NPS question with get_results_scope, calls query_results with each: 'pass' on it and a share measure, and charts each loop item's 0 to 10 scores (n and share per score), one bar per loop item, without pooling the loop items into one score."
+            },
+            {
+              "description": "Reads a Gabor-Granger demand curve in each pricing market.",
+              "prompt": "Where does survey-implied revenue peak in each market in my latest Gabor-Granger study?",
+              "tools_triggered": "list_studies, get_results_scope, query_results",
+              "expected_behavior": "Finds the pricing question and markets in get_results_scope. Calls query_results with demand, setting by to that question for multiple markets. Gives currency, respondents used and warnings per market. Describes a survey-implied revenue peak, not an optimal price or observed sales."
+            },
+            {
+              "description": "Reports a Van Westendorp range only where the model is available.",
+              "prompt": "What price range do respondents find acceptable in each market of my price sensitivity study?",
+              "tools_triggered": "list_studies, get_results_scope, query_results",
+              "expected_behavior": "Uses price_sensitivity on the Van Westendorp question in query_results. Splits by the pricing question when it lists markets, reports each available range with currency and base, and does not pool currencies or treat missing analysis as zero."
+            },
+            {
+              "description": "Simulates two products from a saved conjoint run.",
+              "prompt": "In my coffee conjoint, compare Store at €2 with National at €3.",
+              "tools_triggered": "list_studies, get_results_scope, query_results",
+              "expected_behavior": "Reads the attributes and levels with get_results_scope. If Brand and Price specify complete products, calls query_results with preference and both products; otherwise asks for the missing levels. Reports simulated shares with the base of respondents with utilities, not market shares. If there is no completed run, says so without starting one."
+            },
+            {
+              "description": "Reports MaxDiff scores per exposure.",
+              "prompt": "Which features stand out in my latest MaxDiff study?",
+              "tools_triggered": "list_studies, get_results_scope, query_results",
+              "expected_behavior": "Uses best_worst on the MaxDiff question in query_results. Reports best and worst picks against the screens showing each item, not the respondent base. Leaves unavailable scores out of rankings."
+            },
+            {
+              "description": "Distinguishes points from respondents.",
+              "prompt": "How did respondents split the budget in the constant-sum question?",
+              "tools_triggered": "list_studies, get_results_scope, query_results",
+              "expected_behavior": "Uses share_of_points in query_results and reports each item's share of the total allocated in the question's unit. Does not report a number of points as a number of people."
             },
             {
               "description": "Passes on a request the plugin cannot handle yet.",
@@ -119,7 +150,7 @@
         "commerce": false
       },
       "publication": {
-        "release_notes": "query_findings compares segments in one call with segment_ids, each segment with its own base. get_study says whether a real respondent has answered the study (has_real_responses). Refusals from get_study, get_results_scope and query_findings now carry a code beside their message (STUDY_NOT_FOUND, STUDY_FORBIDDEN, UNKNOWN_QUESTION_IDS, UNKNOWN_SEGMENT, UNSUPPORTED_FILTER, CONFLICTING_ARGUMENTS, TOO_MANY_RESULTS), so an agent can tell what to fix. A server failure answers code SERVER_FAULT, with when to retry and when to stop. Every tool requires a rationale stating the immediate purpose of the call."
+        "release_notes": "3.0.0 (breaking): replace Query findings with query_results. Update the plugin, refresh tools and migrate saved calls using the README examples. The old name no longer works. Use get_results_scope to find questions (including removed questions by ID), calculations, pricing markets and conjoint attributes. Send named queries and choose an explicit share base. Topics and quote pages count respondents, segment comparisons use allocation, constant sums count points and MaxDiff counts exposures. Pricing and saved conjoint models are available. Very wide comparisons can fail the entire call; request fewer rows or groups."
       }
     }
   }
