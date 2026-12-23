@@ -1,7 +1,7 @@
 {
   "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
   "name": "northsea",
-  "version": "3.2.0",
+  "version": "3.2.1",
   "description": "Connect your agent to Northsea: find studies, compare survey results by segment, read quotes and explore pricing, MaxDiff and saved conjoint models. Read-only with your account’s access. Each call includes a brief purpose for Northsea’s tool audit log. Send feedback about missing capabilities to Northsea.",
   "author": {
     "name": "Northsea",
@@ -163,7 +163,7 @@
         "commerce": false
       },
       "publication": {
-        "release_notes": "3.2.0: query_responses lists the individual responses of a population, written as in query_results, newest first with an exact total, with each response's answers and interview transcript on request and no respondent identity. A predicate can name responses by ID ({ field: \"response\", anyOf }) or by the respondent ID your panel passed in the interview link ({ field: \"panelId\", anyOf }, matched exactly). Existing queries are unchanged. 3.1.0: query_results accepts compare, which tests the difference between two groups of a query for a mean, an NPS score or a share out of respondents, and says when no test applies. Existing queries are unchanged. 3.0.0 (breaking): replace Query findings with query_results. Update the plugin, refresh tools and migrate saved calls using the README examples. The old name no longer works. Use get_results_scope to find questions (including removed questions by ID), calculations, pricing markets and conjoint attributes. Send named queries and choose an explicit share base. Topics and quote pages count respondents, segment comparisons use allocation, constant sums count points and MaxDiff counts exposures. Pricing and saved conjoint models are available. Very wide comparisons can fail the entire call; request fewer rows or groups."
+        "release_notes": "3.2.1: query_results and query_responses have short descriptions, with each rule beside the field it concerns; the README holds the detailed guidance. Tools, arguments and results are unchanged. 3.2.0: query_responses lists the individual responses of a population, written as in query_results, newest first with an exact total, with each response's answers and interview transcript on request and no respondent identity. A predicate can name responses by ID ({ field: \"response\", anyOf }) or by the respondent ID your panel passed in the interview link ({ field: \"panelId\", anyOf }, matched exactly). Existing queries are unchanged. 3.1.0: query_results accepts compare, which tests the difference between two groups of a query for a mean, an NPS score or a share out of respondents, and says when no test applies. Existing queries are unchanged. 3.0.0 (breaking): replace Query findings with query_results. Update the plugin, refresh tools and migrate saved calls using the README examples. The old name no longer works. Use get_results_scope to find questions (including removed questions by ID), calculations, pricing markets and conjoint attributes. Send named queries and choose an explicit share base. Topics and quote pages count respondents, segment comparisons use allocation, constant sums count points and MaxDiff counts exposures. Pricing and saved conjoint models are available. Very wide comparisons can fail the entire call; request fewer rows or groups."
       }
     }
   }

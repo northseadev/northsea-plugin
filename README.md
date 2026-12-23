@@ -91,6 +91,31 @@ when present. Compare both endpoints before describing overlap. Individual
 intervals are not a significance test for a difference: use `compare` for
 that. With one rating, NPS has a score but no interval. Shares have no interval.
 
+For a results update, lead with the overall findings, then the relevant
+segments, each with its base.
+
+### Details that change a figure
+
+- Statuses that only Northsea staff can see count nobody for you. A zero there
+  does not mean there are no such responses.
+- In a response field's `anyOf`, `null` means the response has none, for example
+  no segment. `quotaGroup`, `qualityFlag`, `response` and `panelId` do not take it.
+- A rating scale is read as the numbers its labels start with, or 1, 2, 3… in
+  order when they have none. “Don't know” and N/A have no number.
+- An Other option, row, column or item already counts the answers typed under it.
+  `writeIns: true` lists those texts for a share; you cannot filter on one.
+- To find people who did not rank an item, use
+  `{ "not": { "q": "Q3", "row": "Price", "min": 1 } }`.
+- In a mean of a constant-sum item's points, an item left out of an answer
+  counts as 0.
+- `each` lists a question's own items as rows: `value` (the numbers given),
+  `entry` (text list entries), `subtopic` or `sentiment` (an open question's
+  coded topics) and `pass` (loop items). It cannot be used in `by`.
+- A question in a loop needs `pass`. `pin` chooses loop values, for example
+  `{ "variable": "store", "value": "Lidl" }`, and `fold` (`any`, `all`, `no` or a
+  count) combines the passes left. A mean or NPS needs every loop variable pinned,
+  or `each` with `pass`.
+
 ### Testing a difference between two groups
 
 Add `compare` to a query with `by` to test whether two of its groups differ,
@@ -267,6 +292,9 @@ version and timing. It never says who the respondent is.
 `query_responses` lists the individual responses of a population. See
 [Reading individual responses](#reading-individual-responses). A predicate can
 name responses by `response` ID or by `panelId`. Existing queries are unchanged.
+
+3.2.1 shortens the descriptions of `query_results` and `query_responses` and puts
+each rule beside the field it concerns. Tools, arguments and results are unchanged.
 
 ### New in 3.1
 
